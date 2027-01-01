@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>글룸헤이븐 몬스터 트래커</title>
+  <style>
+    :root {
+      --bg: #121318;
+      --surface: #1b1e26;
+      --surface-2: #242934;
+      --border: #323846;
+      --text: #eef1f6;
+      --muted: #98a2b3;
+      --gold: #e0b354;
+      --gold-dim: rgba(224, 179, 84, 0.16);
+      --danger: #e5534b;
+      --danger-dim: rgba(229, 83, 75, 0.18);
+      --heal: #3fb950;
+      --heal-dim: rgba(63, 185, 80, 0.18);
+      --wound: #ff6b35;
+      --poison: #7ee787;
+      --shield: #6cb6ff;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 70px;
+    }
+
+    /* 상단 헤더 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(18, 19, 24, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--gold);
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.88rem;
+    }
+    .pill-control select {
+      background: transparent;
+      color: var(--gold);
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .pill-control select option { background: var(--surface); color: var(--text); }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    button.primary { background: var(--gold); color: #16140f; border-color: var(--gold); }
+    button.danger { background: var(--danger-dim); color: #ff8a82; border-color: rgba(229,83,75,0.4); }
+    button.heal { background: var(--heal-dim); color: #7ce38b; border-color: rgba(63,185,80,0.4); }
+    button.wound-btn { background: rgba(255,107,53,0.18); color: #ff9c75; border-color: rgba(255,107,53,0.45); }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    button.sm { padding: 4px 8px; font-size: 0.8rem; }
+
+    /* 메인 컨테이너 */
+    main {
+      max-width: 1100px;
+      margin: 16px auto;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 몬스터 추가 바 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface);
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .toolbar select {
+      flex: 1;
+      min-width: 180px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+
+    /* 로그 토스트 */
+    .log-banner {
+      background: var(--surface);
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .log-banner strong { color: var(--text); }
+
+    /* 몬스터 그룹 카드 */
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .group-header {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .group-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+    .group-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* 스탯 요약 박스 (일반 / 정예) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.22);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .stat-box.elite {
+      border-color: rgba(224, 179, 84, 0.5);
+      background: linear-gradient(90deg, rgba(224, 179, 84, 0.12), var(--surface-2));
+    }
+    .rank-badge {
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+    }
+    .rank-normal { background: #e5e7eb; color: #111827; }
+    .rank-elite { background: var(--gold); color: #16140f; }
+    .stat-item { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+    .trait-badge {
+      background: rgba(108, 182, 255, 0.15);
+      color: #93caff;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    /* 임시 보너스 바 */
+    .temp-mod-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      color: var(--text);
+    }
+    .stepper button { padding: 1px 7px; font-size: 0.85rem; border: none; background: transparent; }
+
+    /* 스탠디 목록 */
+    .standee-list {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+    .standee-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: opacity 0.2s ease;
+    }
+    .standee-card.elite-card { border-left: 4px solid var(--gold); }
+    .standee-card.normal-card { border-left: 4px solid #d1d5db; }
+    .standee-card.dead { opacity: 0.42; filter: grayscale(0.7); }
+
+    .standee-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .standee-id {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .standee-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+    .normal-card .standee-num { background: #e5e7eb; color: #111; }
+    .elite-card .standee-num { background: var(--gold); color: #111; }
+
+    /* HP 바 & 조작 */
+    .hp-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hp-btn {
+      width: 40px;
+      height: 38px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hp-bar-wrap {
+      flex: 1;
+      height: 36px;
+      background: #101217;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hp-bar-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, #b93832, #e5534b);
+      transition: width 0.2s ease;
+    }
+    .hp-text {
+      position: relative;
+      z-index: 1;
+      font-weight: 800;
+      font-size: 1rem;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+
+    .combat-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .combat-actions button { flex: 1; min-width: 72px; padding: 6px 6px; font-size: 0.8rem; }
+
+    /* 상태 이상 토글 칩 */
+    .conditions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .cond-chip {
+      padding: 4px 7px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      background: #151820;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .cond-chip.active {
+      color: #fff;
+      font-weight: 700;
+      border-color: currentColor;
+    }
+    .cond-wound.active { background: rgba(255,107,53,0.25); color: #ff9c75; border-color: #ff6b35; }
+    .cond-poison.active { background: rgba(63,185,80,0.22); color: #7ee787; border-color: #3fb950; }
+    .cond-stun.active { background: rgba(88,166,255,0.22); color: #79c0ff; border-color: #58a6ff; }
+    .cond-disarm.active { background: rgba(163,113,247,0.22); color: #d2a8ff; border-color: #a371f7; }
+    .cond-immobilize.active { background: rgba(210,153,34,0.22); color: #f2cc60; border-color: #d29922; }
+    .cond-muddle.active { background: rgba(187,128,9,0.25); color: #e3b341; border-color: #bb8009; }
+    .cond-strengthen.active { background: rgba(56,139,253,0.25); color: #a5d6ff; border-color: #388bfd; }
+    .cond-invisible.active { background: rgba(139,148,158,0.28); color: #f0f6fc; border-color: #8b949e; }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h3 { margin: 0; color: var(--gold); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; color: var(--muted); }
+    .form-field input, .form-field select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .quick-num-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .quick-num-grid button { padding: 10px 0; font-size: 1rem; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">⚔️ 글룸헤이븐 몬스터 트래커</div>
+    <div class="controls-bar">
+      <div class="pill-control">
+        <span>시나리오 Lv</span>
+        <select id="scenarioLevelSelect"></select>
+      </div>
+      <div class="pill-control">
+        <span>라운드</span>
+        <strong id="roundDisplay" style="color: var(--gold);">1</strong>
+      </div>
+      <button onclick="nextRound()" title="임시 방어/반격 초기화 및 라운드 +1">🌙 라운드 종료</button>
+      <button class="danger sm" onclick="resetBoard()">초기화</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <select id="monsterSelect"></select>
+    <button class="primary" onclick="addMonsterGroup()">+ 전장에 그룹 추가</button>
+    <button onclick="openCustomMonsterModal()">📘 새 몬스터 등록</button>
+  </div>
+
+  <div class="log-banner" id="logBanner">
+    <span>몬스터를 추가하고 <strong>[🔥 턴 시작]</strong>을 누르면 부상(Wound) 데미지가 자동 계산됩니다.</span>
+  </div>
+
+  <div id="groupsContainer"></div>
+</main>
+
+<!-- 공격 피해 / 치유 계산 모달 -->
+<div class="modal-backdrop" id="actionModal">
+  <div class="modal">
+    <h3 id="actionModalTitle">피격 계산</h3>
+    <div id="actionModalHint" style="font-size:0.86rem; color:var(--muted);"></div>
+    <div id="pierceRow" style="display:flex; align-items:center; gap:8px; font-size:0.88rem;">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="pierceCheck" /> 관통 (방어력 무시)
+      </label>
+      <span style="color:var(--muted); font-size:0.8rem;">(또는 아래 수치 직접 탭)</span>
+    </div>
+    <div class="quick-num-grid" id="quickNumGrid"></div>
+    <div class="form-field">
+      <label>직접 입력</label>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="customActionVal" min="0" value="3" style="flex:1;" />
+        <button class="primary" onclick="submitCustomAction()">적용</button>
+      </div>
+    </div>
+    <button onclick="closeModal('actionModal')">닫기</button>
+  </div>
+</div>
+
+<!-- 커스텀 몬스터 추가 모달 -->
+<div class="modal-backdrop" id="customMonsterModal">
+  <div class="modal">
+    <h3>📘 새 몬스터 도감 등록</h3>
+    <p style="margin:0; font-size:0.82rem; color:var(--muted);">
+      현재 시나리오 레벨(Lv <span id="customLvSpan"></span>) 기준으로 빠르게 등록하거나, 필요시 다시 등록할 수 있습니다.
+    </p>
+    <div class="form-field">
+      <label>몬스터 이름 (한글/영문)</label>
+      <input type="text" id="cmName" placeholder="예: 이녹스 경비병 (Inox Guard)" />
+    </div>
+    <div style="font-weight:700; font-size:0.88rem; margin-top:4px;">일반 (Normal) 능력치</div>
+    <div class="form-grid">
+      <div class="form-field"><label>체력 (HP)</label><input type="number" id="cmNHp" value="8" min="1" /></div>
+      <div class="form-field"><label>이동 (Move)</label><input type="number" id="cmNMove" value="2" min="0" /></div>
+      <div class="form-field"><label>공격 (Attack)</label><input type="number" id="cmNAtk" value="3" min="0" /></div>
+      <div class="form-field"><label>사거리 (Range, 근접=0)</label><input type="number" id="cmNRange" value="0" min="0" /></div>
+      <div class="form-field"><label>기본 방어 (Shield)</label><input type="number" id="cmNShield" value="0" min="0" /></div>
+      <div class="form-field"><label>기본 반격 (Retaliate)</label><input type="number" id="cmNRetaliate" value="0" min="0" /></div>
+    </div>
+    <div style="font-weight:700; font-size:0.88rem; margin-top:4px; color:var(--gold);">정예 (Elite) 능력치</div>
+    <div class="form-grid">
+      <div class="form-field"><label>체력 (HP)</label><input type="number" id="cmEHp" value="12" min="1" /></div>
+      <div class="form-field"><label>이동 (Move)</label><input type="number" id="cmEMove" value="3" min="0" /></div>
+      <div class="form-field"><label>공격 (Attack)</label><input type="number" id="cmEAtk" value="4" min="0" /></div>
+      <div class="form-field"><label>사거리 (Range, 근접=0)</label><input type="number" id="cmERange" value="0" min="0" /></div>
+      <div class="form-field"><label>기본 방어 (Shield)</label><input type="number" id="cmEShield" value="1" min="0" /></div>
+      <div class="form-field"><label>기본 반격 (Retaliate)</label><input type="number" id="cmERetaliate" value="0" min="0" /></div>
+    </div>
+    <div class="form-field">
+      <label>고유 특성 (쉼표로 구분)</label>
+      <input type="text" id="cmTraits" placeholder="예: 비행, 중독 공격, Target 2" />
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button onclick="closeModal('customMonsterModal')">취소</button>
+      <button class="primary" onclick="saveCustomMonster()">저장 후 선택</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 1. 기본 몬스터 데이터베이스 (레벨 0~7)
+const BASE_MONSTERS = [
+  {
+    id: 'bandit-guard',
+    name: '산적 경비병 (Bandit Guard)',
+    levels: [
+      { n: { hp: 5, move: 2, atk: 2, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 9, move: 2, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 6, move: 3, atk: 2, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 9, move: 2, atk: 3, range: 0, shield: 1, retaliate: 0, traits: [] } },
+      { n: { hp: 6, move: 3, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 2, atk: 4, range: 0, shield: 1, retaliate: 0, traits: [] } },
+      { n: { hp: 9, move: 3, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 3, atk: 4, range: 0, shield: 2, retaliate: 0, traits: [] } },
+      { n: { hp: 10, move: 4, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 11, move: 3, atk: 4, range: 0, shield: 2, retaliate: 0, traits: [] } },
+      { n: { hp: 11, move: 4, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 12, move: 3, atk: 5, range: 0, shield: 2, retaliate: 0, traits: [] } },
+      { n: { hp: 14, move: 4, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 14, move: 3, atk: 5, range: 0, shield: 2, retaliate: 0, traits: [] } },
+      { n: { hp: 16, move: 5, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 14, move: 3, atk: 5, range: 0, shield: 3, retaliate: 0, traits: [] } }
+    ]
+  },
+  {
+    id: 'bandit-archer',
+    name: '산적 궁수 (Bandit Archer)',
+    levels: [
+      { n: { hp: 4, move: 2, atk: 2, range: 3, shield: 0, retaliate: 0, traits: [] }, e: { hp: 6, move: 2, atk: 3, range: 3, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 5, move: 2, atk: 2, range: 4, shield: 0, retaliate: 0, traits: [] }, e: { hp: 7, move: 2, atk: 3, range: 5, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 6, move: 3, atk: 2, range: 4, shield: 0, retaliate: 0, traits: [] }, e: { hp: 9, move: 3, atk: 3, range: 5, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 6, move: 3, atk: 3, range: 4, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 3, atk: 4, range: 5, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 8, move: 3, atk: 3, range: 4, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 3, atk: 4, range: 6, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 10, move: 3, atk: 3, range: 5, shield: 0, retaliate: 0, traits: [] }, e: { hp: 12, move: 4, atk: 4, range: 6, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 10, move: 3, atk: 4, range: 5, shield: 0, retaliate: 0, traits: [] }, e: { hp: 13, move: 4, atk: 5, range: 6, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 13, move: 3, atk: 4, range: 5, shield: 0, retaliate: 0, traits: [] }, e: { hp: 17, move: 4, atk: 5, range: 6, shield: 0, retaliate: 0, traits: ['중독 공격'] } }
+    ]
+  },
+  {
+    id: 'living-bones',
+    name: '살아있는 뼈 (Living Bones)',
+    levels: [
+      { n: { hp: 5, move: 2, atk: 1, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 6, move: 4, atk: 2, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] } },
+      { n: { hp: 5, move: 3, atk: 1, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 6, move: 4, atk: 2, range: 0, shield: 0, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 5, move: 3, atk: 2, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 7, move: 4, atk: 3, range: 0, shield: 0, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 7, move: 3, atk: 2, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 10, move: 4, atk: 3, range: 0, shield: 0, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 7, move: 3, atk: 3, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 11, move: 4, atk: 4, range: 0, shield: 0, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 9, move: 3, atk: 3, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 11, move: 4, atk: 4, range: 0, shield: 1, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 10, move: 4, atk: 4, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 11, move: 6, atk: 4, range: 0, shield: 1, retaliate: 0, traits: ['Target 3'] } },
+      { n: { hp: 13, move: 4, atk: 4, range: 0, shield: 0, retaliate: 0, traits: ['Target 2'] }, e: { hp: 14, move: 6, atk: 4, range: 0, shield: 1, retaliate: 0, traits: ['Target 3'] } }
+    ]
+  },
+  {
+    id: 'living-corpse',
+    name: '살아있는 시체 (Living Corpse)',
+    levels: [
+      { n: { hp: 5, move: 1, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 1, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 7, move: 1, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 10, move: 1, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 9, move: 1, atk: 3, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 13, move: 1, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 10, move: 1, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 13, move: 2, atk: 5, range: 0, shield: 0, retaliate: 0, traits: [] } },
+      { n: { hp: 11, move: 2, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 15, move: 2, atk: 5, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 13, move: 2, atk: 4, range: 0, shield: 0, retaliate: 0, traits: [] }, e: { hp: 17, move: 2, atk: 6, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 14, move: 2, atk: 4, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] }, e: { hp: 21, move: 2, atk: 6, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] } },
+      { n: { hp: 15, move: 2, atk: 5, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] }, e: { hp: 25, move: 2, atk: 6, range: 0, shield: 0, retaliate: 0, traits: ['중독 공격'] } }
+    ]
+  },
+  {
+    id: 'flame-demon',
+    name: '화염 악마 (Flame Demon)',
+    levels: [
+      { n: { hp: 2, move: 3, atk: 2, range: 3, shield: 2, retaliate: 0, traits: ['비행'] }, e: { hp: 3, move: 3, atk: 2, range: 3, shield: 3, retaliate: 0, traits: ['비행'] } },
+      { n: { hp: 2, move: 3, atk: 2, range: 3, shield: 3, retaliate: 0, traits: ['비행'] }, e: { hp: 3, move: 3, atk: 2, range: 4, shield: 4, retaliate: 2, traits: ['비행', '반격 사거리 2'] } },
+      { n: { hp: 3, move: 3, atk: 3, range: 3, shield: 3, retaliate: 0, traits: ['비행'] }, e: { hp: 4, move: 4, atk: 3, range: 4, shield: 4, retaliate: 3, traits: ['비행', '반격 사거리 2'] } },
+      { n: { hp: 3, move: 3, atk: 3, range: 4, shield: 3, retaliate: 2, traits: ['비행', '반격 사거리 2'] }, e: { hp: 5, move: 4, atk: 3, range: 5, shield: 4, retaliate: 3, traits: ['비행', '반격 사거리 3'] } },
+      { n: { hp: 4, move: 3, atk: 3, range: 4, shield: 3, retaliate: 2, traits: ['비행', '반격 사거리 2'] }, e: { hp: 5, move: 4, atk: 4, range: 5, shield: 4, retaliate: 4, traits: ['비행', '반격 사거리 3'] } },
+      { n: { hp: 4, move: 4, atk: 3, range: 4, shield: 4, retaliate: 2, traits: ['비행', '반격 사거리 2'] }, e: { hp: 6, move: 4, atk: 4, range: 5, shield: 5, retaliate: 4, traits: ['비행', '반격 사거리 3'] } },
+      { n: { hp: 4, move: 4, atk: 4, range: 4, shield: 4, retaliate: 3, traits: ['비행', '반격 사거리 2'] }, e: { hp: 7, move: 4, atk: 5, range: 5, shield: 5, retaliate: 5, traits: ['비행', '반격 사거리 3'] } },
+      { n: { hp: 5, move: 4, atk: 4, range: 5, shield: 4, retaliate: 3, traits: ['비행', '반격 사거리 3'] }, e: { hp: 8, move: 4, atk: 5, range: 6, shield: 5, retaliate: 5, traits: ['비행', '반격 사거리 4'] } }
+    ]
+  }
+];
+
+const CONDITIONS = [
+  { key: 'wound', label: '🔥 부상', temp: false },
+  { key: 'poison', label: '☠️ 중독', temp: false },
+  { key: 'stun', label: '💫 기절', temp: true },
+  { key: 'disarm', label: '🚫 무장해제', temp: true },
+  { key: 'immobilize', label: '⛓️ 이동불가', temp: true },
+  { key: 'muddle', label: '😵 혼란', temp: true },
+  { key: 'strengthen', label: '💪 강화', temp: true },
+  { key: 'invisible', label: '👻 투명', temp: true }
+];
+
+const STORAGE_KEY = 'gh_monster_tracker_v1';
+
+let state = loadState();
+let pendingAction = null; // { groupId, standeeId, mode: 'damage' | 'heal' }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    scenarioLevel: 1,
+    round: 1,
+    groups: [],
+    customMonsters: []
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getAllMonsters() {
+  return [...BASE_MONSTERS, ...(state.customMonsters || [])];
+}
+
+function getMonsterById(id) {
+  return getAllMonsters().find(m => m.id === id);
+}
+
+function getGroupLevel(group) {
+  return group.levelOverride !== null && group.levelOverride !== undefined
+    ? group.levelOverride
+    : state.scenarioLevel;
+}
+
+function getStats(monsterId, level, isElite) {
+  const m = getMonsterById(monsterId);
+  if (!m) return { hp: 1, move: 0, atk: 0, range: 0, shield: 0, retaliate: 0, traits: [] };
+  const lvData = m.levels[Math.min(7, Math.max(0, level))];
+  return isElite ? lvData.e : lvData.n;
+}
+
+function setLog(html) {
+  document.getElementById('logBanner').innerHTML = `<span>${html}</span>`;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[s]));
+}
+
+// 초기화 및 셀렉트 렌더링
+function init() {
+  const lvSel = document.getElementById('scenarioLevelSelect');
+  lvSel.innerHTML = '';
+  for (let i = 0; i <= 7; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `Lv ${i}`;
+    if (i === state.scenarioLevel) opt.selected = true;
+    lvSel.appendChild(opt);
+  }
+  lvSel.addEventListener('change', (e) => {
+    const newLv = parseInt(e.target.value, 10);
+    updateScenarioLevel(newLv);
+  });
+
+  renderMonsterSelect();
+  renderGroups();
+}
+
+function renderMonsterSelect() {
+  const sel = document.getElementById('monsterSelect');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  getAllMonsters().forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.name;
+    sel.appendChild(opt);
+  });
+  if (prev && getMonsterById(prev)) sel.value = prev;
+}
+
+function updateScenarioLevel(newLv) {
+  state.groups.forEach(g => {
+    if (g.levelOverride === null || g.levelOverride === undefined) {
+      g.standees.forEach(s => {
+        const oldMax = s.maxHp;
+        const dmg = Math.max(0, oldMax - s.hp);
+        const newMax = getStats(g.monsterId, newLv, s.elite).hp;
+        s.maxHp = newMax;
+        s.hp = s.hp === 0 ? 0 : Math.max(1, newMax - dmg);
+      });
+    }
+  });
+  state.scenarioLevel = newLv;
+  saveState();
+  renderGroups();
+  setLog(`시나리오 레벨이 <strong>Lv ${newLv}</strong>(으)로 변경되었습니다.`);
+}
+
+// 몬스터 그룹 추가/삭제
+function addMonsterGroup() {
+  const monsterId = document.getElementById('monsterSelect').value;
+  if (!monsterId) return;
+  if (state.groups.some(g => g.monsterId === monsterId)) {
+    setLog('이미 전장에 추가된 몬스터 그룹입니다. 해당 카드에서 스탠디를 추가하세요.');
+    return;
+  }
+  state.groups.push({
+    id: 'g_' + Date.now(),
+    monsterId,
+    levelOverride: null,
+    tempShield: 0,
+    tempRetaliate: 0,
+    standees: []
+  });
+  saveState();
+  renderGroups();
+  setLog(`<strong>${escapeHtml(getMonsterById(monsterId).name)}</strong> 그룹이 추가되었습니다.`);
+}
+
+function removeGroup(groupId) {
+  state.groups = state.groups.filter(g => g.id !== groupId);
+  saveState();
+  renderGroups();
+}
+
+// 스탠디(개체) 추가
+function addStandee(groupId, isElite) {
+  const g = state.groups.find(x => x.id === groupId);
+  if (!g) return;
+  const usedNums = new Set(g.standees.map(s => s.num));
+  let nextNum = 1;
+  while (usedNums.has(nextNum)) nextNum++;
+
+  const lv = getGroupLevel(g);
+  const stats = getStats(g.monsterId, lv, isElite);
+  g.standees.push({
+    id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    num: nextNum,
+    elite: isElite,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    conditions: []
+  });
+  // 정예 우선, 번호순 정렬
+  g.standees.sort((a, b) => (a.elite === b.elite ? a.num - b.num : a.elite ? -1 : 1));
+  saveState();
+  renderGroups();
+}
+
+function removeStandee(groupId, standeeId) {
+  const g = state.groups.find(x => x.id === groupId);
+  if (!g) return;
+  g.standees = g.standees.filter(s => s.id !== standeeId);
+  saveState();
+  renderGroups();
+}
+
+// 직접 체력 증감 (-1 / +1)
+function changeHpRaw(groupId, standeeId, delta) {
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s) return;
+  s.hp = Math.min(s.maxHp, Math.max(0, s.hp + delta));
+  saveState();
+  renderGroups();
+}
+
+// 임시 방어/반격 조절
+function changeTempMod(groupId, field, delta) {
+  const g = state.groups.find(x => x.id === groupId);
+  if (!g) return;
+  g[field] = Math.max(0, (g[field] || 0) + delta);
+  saveState();
+  renderGroups();
+}
+
+// 상태 이상 토글
+function toggleCondition(groupId, standeeId, condKey) {
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s) return;
+  if (s.conditions.includes(condKey)) {
+    s.conditions = s.conditions.filter(c => c !== condKey);
+  } else {
+    s.conditions.push(condKey);
+  }
+  saveState();
+  renderGroups();
+}
+
+// 턴 시작: 부상(Wound) 자동 1 피해 (방어 무시)
+function startTurnStandee(groupId, standeeId) {
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s || s.hp <= 0) return;
+
+  const mName = escapeHtml(getMonsterById(g.monsterId).name);
+  if (s.conditions.includes('wound')) {
+    const before = s.hp;
+    s.hp = Math.max(0, s.hp - 1);
+    saveState();
+    renderGroups();
+    setLog(`🔥 <strong>${mName} #${s.num}</strong> 부상 지속 피해 -1 (HP ${before} → ${s.hp})${s.hp === 0 ? ' 💀 처치됨!' : ''}`);
+  } else {
+    setLog(`<strong>${mName} #${s.num}</strong> 턴 시작 (부상 없음)`);
+  }
+}
+
+// 턴 종료: 일시 상태 이상 해제
+function endTurnStandee(groupId, standeeId) {
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s) return;
+  const tempKeys = CONDITIONS.filter(c => c.temp).map(c => c.key);
+  const removed = s.conditions.filter(c => tempKeys.includes(c));
+  s.conditions = s.conditions.filter(c => !tempKeys.includes(c));
+  saveState();
+  renderGroups();
+  const mName = escapeHtml(getMonsterById(g.monsterId).name);
+  setLog(`⏭️ <strong>${mName} #${s.num}</strong> 턴 종료${removed.length ? ' (일시 효과 해제됨)' : ''}`);
+}
+
+// 그룹 일괄 턴 시작 (부상 일괄 적용)
+function startGroupTurn(groupId) {
+  const g = state.groups.find(x => x.id === groupId);
+  if (!g) return;
+  let woundedCount = 0;
+  let killedCount = 0;
+  g.standees.forEach(s => {
+    if (s.hp > 0 && s.conditions.includes('wound')) {
+      woundedCount++;
+      s.hp = Math.max(0, s.hp - 1);
+      if (s.hp === 0) killedCount++;
+    }
+  });
+  saveState();
+  renderGroups();
+  const mName = escapeHtml(getMonsterById(g.monsterId).name);
+  if (woundedCount > 0) {
+    setLog(`🔥 <strong>${mName}</strong> 그룹 부상 자동 적용: ${woundedCount}체 각각 -1 피해${killedCount ? ` (💀 ${killedCount}체 처치!)` : ''}`);
+  } else {
+    setLog(`<strong>${mName}</strong> 그룹에 부상 상태인 몬스터가 없습니다.`);
+  }
+}
+
+// 그룹 일괄 턴 종료
+function endGroupTurn(groupId) {
+  const g = state.groups.find(x => x.id === groupId);
+  if (!g) return;
+  const tempKeys = CONDITIONS.filter(c => c.temp).map(c => c.key);
+  g.standees.forEach(s => {
+    s.conditions = s.conditions.filter(c => !tempKeys.includes(c));
+  });
+  saveState();
+  renderGroups();
+  setLog(`⏭️ <strong>${escapeHtml(getMonsterById(g.monsterId).name)}</strong> 그룹 일시 상태 이상 해제 완료`);
+}
+
+// 라운드 종료
+function nextRound() {
+  state.round += 1;
+  state.groups.forEach(g => {
+    g.tempShield = 0;
+    g.tempRetaliate = 0;
+  });
+  saveState();
+  renderGroups();
+  setLog(`🌙 <strong>라운드 ${state.round}</strong> 시작! (모든 임시 방어/반격 초기화)`);
+}
+
+// 스마트 피격 / 치유 모달
+function openActionModal(groupId, standeeId, mode) {
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s) return;
+  pendingAction = { groupId, standeeId, mode };
+
+  const lv = getGroupLevel(g);
+  const stats = getStats(g.monsterId, lv, s.elite);
+  const totalShield = stats.shield + (g.tempShield || 0);
+  const isPoisoned = s.conditions.includes('poison');
+  const isWounded = s.conditions.includes('wound');
+
+  const titleEl = document.getElementById('actionModalTitle');
+  const hintEl = document.getElementById('actionModalHint');
+  const pierceRow = document.getElementById('pierceRow');
+  document.getElementById('pierceCheck').checked = false;
+
+  if (mode === 'damage') {
+    titleEl.textContent = `⚔️ #${s.num} 공격 피격 계산`;
+    hintEl.innerHTML = `총 방어력: <strong style="color:var(--shield)">🛡️ ${totalShield}</strong>` +
+      (isPoisoned ? ` · <strong style="color:var(--poison)">☠️ 중독(+1 피해)</strong> 적용 중` : '');
+    pierceRow.style.display = 'flex';
+  } else {
+    titleEl.textContent = `💚 #${s.num} 치유 적용`;
+    if (isPoisoned) {
+      hintEl.innerHTML = `<strong style="color:var(--poison)">☠️ 중독 상태:</strong> 글룸헤이븐 규칙상 치유 시 체력 회복 없이 <strong>중독만 해제</strong>됩니다.`;
+    } else {
+      hintEl.innerHTML = `체력을 회복하고${isWounded ? ' <strong style="color:var(--wound)">🔥 부상도 함께 해제</strong>됩니다.' : '니다.'}`;
+    }
+    pierceRow.style.display = 'none';
+  }
+
+  const grid = document.getElementById('quickNumGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    btn.onclick = () => applyModalAction(i);
+    grid.appendChild(btn);
+  }
+  document.getElementById('actionModal').classList.add('open');
+}
+
+function submitCustomAction() {
+  const val = parseInt(document.getElementById('customActionVal').value, 10);
+  if (!isNaN(val) && val >= 0) applyModalAction(val);
+}
+
+function applyModalAction(rawValue) {
+  if (!pendingAction) return;
+  const { groupId, standeeId, mode } = pendingAction;
+  const g = state.groups.find(x => x.id === groupId);
+  const s = g?.standees.find(x => x.id === standeeId);
+  if (!s) return;
+
+  const lv = getGroupLevel(g);
+  const stats = getStats(g.monsterId, lv, s.elite);
+  const mName = escapeHtml(getMonsterById(g.monsterId).name);
+
+  if (mode === 'damage') {
+    const pierce = document.getElementById('pierceCheck').checked;
+    const shield = pierce ? 0 : (stats.shield + (g.tempShield || 0));
+    const poisonBonus = s.conditions.includes('poison') ? 1 : 0;
+    const finalDmg = Math.max(0, rawValue + poisonBonus - shield);
+    const before = s.hp;
+    s.hp = Math.max(0, s.hp - finalDmg);
+    setLog(`⚔️ <strong>${mName} #${s.num}</strong> 피격: 공격 ${rawValue}${poisonBonus ? '+중독1' : ''}${shield ? `-방어${shield}` : ''} = <strong>-${finalDmg} 피해</strong> (HP ${before} → ${s.hp})`);
+  } else {
+    if (s.conditions.includes('poison')) {
+      s.conditions = s.conditions.filter(c => c !== 'poison');
+      setLog(`💚 <strong>${mName} #${s.num}</strong> 치유: ☠️ 중독 해제 (규칙상 체력 미회복)`);
+    } else {
+      const before = s.hp;
+      s.hp = Math.min(s.maxHp, s.hp + rawValue);
+      const hadWound = s.conditions.includes('wound');
+      s.conditions = s.conditions.filter(c => c !== 'wound');
+      setLog(`💚 <strong>${mName} #${s.num}</strong> 치유 +${rawValue} (HP ${before} → ${s.hp})${hadWound ? ' · 🔥 부상 해제' : ''}`);
+    }
+  }
+
+  saveState();
+  renderGroups();
+  closeModal('actionModal');
+}
+
+// 커스텀 몬스터 등록
+function openCustomMonsterModal() {
+  document.getElementById('customLvSpan').textContent = state.scenarioLevel;
+  document.getElementById('customMonsterModal').classList.add('open');
+}
+
+function saveCustomMonster() {
+  const name = document.getElementById('cmName').value.trim();
+  if (!name) return alert('몬스터 이름을 입력하세요.');
+
+  const traits = document.getElementById('cmTraits').value
+    .split(',')
+    .map(t => t.trim())
+    .filter(Boolean);
+
+  const nStat = {
+    hp: Math.max(1, parseInt(document.getElementById('cmNHp').value, 10) || 1),
+    move: parseInt(document.getElementById('cmNMove').value, 10) || 0,
+    atk: parseInt(document.getElementById('cmNAtk').value, 10) || 0,
+    range: parseInt(document.getElementById('cmNRange').value, 10) || 0,
+    shield: parseInt(document.getElementById('cmNShield').value, 10) || 0,
+    retaliate: parseInt(document.getElementById('cmNRetaliate').value, 10) || 0,
+    traits
+  };
+  const eStat = {
+    hp: Math.max(1, parseInt(document.getElementById('cmEHp').value, 10) || 1),
+    move: parseInt(document.getElementById('cmEMove').value, 10) || 0,
+    atk: parseInt(document.getElementById('cmEAtk').value, 10) || 0,
+    range: parseInt(document.getElementById('cmERange').value, 10) || 0,
+    shield: parseInt(document.getElementById('cmEShield').value, 10) || 0,
+    retaliate: parseInt(document.getElementById('cmERetaliate').value, 10) || 0,
+    traits
+  };
+
+  const newMonster = {
+    id: 'custom_' + Date.now(),
+    name,
+    levels: Array.from({ length: 8 }, () => ({ n: { ...nStat }, e: { ...eStat } }))
+  };
+
+  state.customMonsters = state.customMonsters || [];
+  state.customMonsters.push(newMonster);
+  saveState();
+  renderMonsterSelect();
+  document.getElementById('monsterSelect').value = newMonster.id;
+  document.getElementById('cmName').value = '';
+  closeModal('customMonsterModal');
+  setLog(`📘 새 몬스터 <strong>${escapeHtml(name)}</strong>이(가) 도감에 등록되었습니다.`);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function resetBoard() {
+  if (!confirm('전장의 모든 몬스터와 라운드를 초기화할까요? (등록한 커스텀 도감은 유지됩니다)')) return;
+  state.round = 1;
+  state.groups = [];
+  saveState();
+  renderGroups();
+  setLog('전장이 초기화되었습니다.');
+}
+
+// 렌더링
+function renderStatBox(label, rankClass, stats, tempShield, tempRetaliate) {
+  const totalShield = stats.shield + (tempShield || 0);
+  const totalRetal = stats.retaliate + (tempRetaliate || 0);
+  const traitsHtml = (stats.traits || []).map(t => `<span class="trait-badge">${escapeHtml(t)}</span>`).join('');
+  return `
+    <div class="stat-box ${rankClass === 'rank-elite' ? 'elite' : ''}">
+      <span class="rank-badge ${rankClass}">${label}</span>
+      <span class="stat-item">❤️ ${stats.hp}</span>
+      <span class="stat-item">🥾 ${stats.move}</span>
+      <span class="stat-item">⚔️ ${stats.atk}</span>
+      ${stats.range > 0 ? `<span class="stat-item">🎯 ${stats.range}</span>` : ''}
+      ${totalShield > 0 ? `<span class="stat-item" style="color:var(--shield)">🛡️ ${totalShield}</span>` : ''}
+      ${totalRetal > 0 ? `<span class="stat-item" style="color:#ff9c75">🔄 반격 ${totalRetal}</span>` : ''}
+      ${traitsHtml}
+    </div>
+  `;
+}
+
+function renderGroups() {
+  document.getElementById('roundDisplay').textContent = state.round;
+  const container = document.getElementById('groupsContainer');
+
+  if (state.groups.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div style="font-size:1.5rem; margin-bottom:6px;">🏰</div>
+        현재 전장에 몬스터가 없습니다.<br/>
+        위에서 몬스터를 선택하고 <strong>[+ 전장에 그룹 추가]</strong>를 눌러 시작하세요.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = state.groups.map(g => {
+    const m = getMonsterById(g.monsterId);
+    if (!m) return '';
+    const lv = getGroupLevel(g);
+    const nStats = getStats(g.monsterId, lv, false);
+    const eStats = getStats(g.monsterId, lv, true);
+
+    const standeesHtml = g.standees.length === 0
+      ? `<div style="color:var(--muted); font-size:0.86rem; padding:6px 0;">상단 버튼으로 일반(흰색) 또는 정예(금색) 스탠디를 추가하세요.</div>`
+      : g.standees.map(s => {
+          const pct = Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100));
+          const condChips = CONDITIONS.map(c => {
+            const active = s.conditions.includes(c.key) ? 'active' : '';
+            return `<span class="cond-chip cond-${c.key} ${active}" onclick="toggleCondition('${g.id}','${s.id}','${c.key}')">${c.label}</span>`;
+          }).join('');
+
+          return `
+            <div class="standee-card ${s.elite ? 'elite-card' : 'normal-card'} ${s.hp === 0 ? 'dead' : ''}">
+              <div class="standee-top">
+                <div class="standee-id">
+                  <span class="standee-num">${s.num}</span>
+                  <span>${s.elite ? '정예' : '일반'}</span>
+                  ${s.hp === 0 ? '<span style="color:var(--danger); font-size:0.82rem;">💀 처치됨</span>' : ''}
+                </div>
+                <div style="display:flex; gap:4px;">
+                  <button class="sm wound-btn" onclick="startTurnStandee('${g.id}','${s.id}')" title="부상 지속 피해 적용">🔥 턴시작</button>
+                  <button class="sm" onclick="endTurnStandee('${g.id}','${s.id}')" title="일시 상태이상 해제">⏭️ 턴종료</button>
+                  <button class="sm ghost" onclick="removeStandee('${g.id}','${s.id}')" title="삭제">✕</button>
+                </div>
+              </div>
+
+              <div class="hp-row">
+                <button class="hp-btn danger" onclick="changeHpRaw('${g.id}','${s.id}', -1)">-</button>
+                <div class="hp-bar-wrap">
+                  <div class="hp-bar-fill" style="width:${pct}%"></div>
+                  <div class="hp-text">${s.hp} / ${s.maxHp}</div>
+                </div>
+                <button class="hp-btn heal" onclick="changeHpRaw('${g.id}','${s.id}', 1)">+</button>
+              </div>
+
+              <div class="combat-actions">
+                <button class="danger" onclick="openActionModal('${g.id}','${s.id}','damage')">⚔️ 피격 계산</button>
+                <button class="heal" onclick="openActionModal('${g.id}','${s.id}','heal')">💚 치유</button>
+              </div>
+
+              <div class="conditions-wrap">${condChips}</div>
+            </div>
+          `;
+        }).join('');
+
+    return `
+      <div class="group-card">
+        <div class="group-header">
+          <div class="group-title">
+            <span>${escapeHtml(m.name)}</span>
+            <span style="font-size:0.8rem; color:var(--gold); font-weight:700;">Lv ${lv}</span>
+          </div>
+          <div class="group-actions">
+            <button class="sm" onclick="addStandee('${g.id}', false)">+ 일반 추가</button>
+            <button class="sm primary" onclick="addStandee('${g.id}', true)">+ 정예 추가</button>
+            <button class="sm wound-btn" onclick="startGroupTurn('${g.id}')">🔥 그룹 부상 적용</button>
+            <button class="sm" onclick="endGroupTurn('${g.id}')">⏭️ 그룹 턴종료</button>
+            <button class="sm ghost" onclick="removeGroup('${g.id}')">그룹 삭제</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          ${renderStatBox('일반', 'rank-normal', nStats, g.tempShield, g.tempRetaliate)}
+          ${renderStatBox('정예', 'rank-elite', eStats, g.tempShield, g.tempRetaliate)}
+        </div>
+
+        <div class="temp-mod-bar">
+          <span>이번 라운드 카드 보너스:</span>
+          <div class="stepper">
+            <span>🛡️ 임시 방어</span>
+            <button onclick="changeTempMod('${g.id}','tempShield',-1)">-</button>
+            <strong>${g.tempShield || 0}</strong>
+            <button onclick="changeTempMod('${g.id}','tempShield',1)">+</button>
+          </div>
+          <div class="stepper">
+            <span>🔄 임시 반격</span>
+            <button onclick="changeTempMod('${g.id}','tempRetaliate',-1)">-</button>
+            <strong>${g.tempRetaliate || 0}</strong>
+            <button onclick="changeTempMod('${g.id}','tempRetaliate',1)">+</button>
+          </div>
+        </div>
+
+        <div class="standee-list">${standeesHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>
